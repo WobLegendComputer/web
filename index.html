@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Windows 11 Web Simulator</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- Windows 11 Lock & Login Screen -->
+  <div id="win-login-screen" class="login-screen" style="position:fixed; inset:0; width:100vw; height:100vh; z-index:99999; display:flex; align-items:center; justify-content:center; background:radial-gradient(circle at 30% 30%, #1e3a8a, #0f172a);">
+    <div class="login-card">
+      <div class="login-avatar">👤</div>
+      <div class="login-username">Sign in</div>
+      <div class="login-fields">
+        <div class="login-input-row">
+          <input type="text" id="login-username" placeholder="Username" autocomplete="off" onkeydown="if(event.key==='Enter') document.getElementById('login-password').focus()" />
+        </div>
+        <div class="login-input-row">
+          <input type="password" id="login-password" placeholder="Password" autocomplete="off" onkeydown="if(event.key==='Enter') attemptLogin()" />
+          <button onclick="attemptLogin()" title="Sign in">➔</button>
+        </div>
+      </div>
+      <div id="login-error" class="login-error"></div>
+    </div>
+  </div>
+
+  <!-- Desktop Icons -->
+  <div id="desktop">
+    <div class="desktop-icon" ondblclick="openExplorerRoot()">
+      <div class="icon-box" style="background:#f59e0b;">📁</div>
+      <span>File Explorer</span>
+    </div>
+    <div class="desktop-icon" ondblclick="openDesktopFolder('movies')">
+      <div class="icon-box" style="background:#eab308;">📁</div>
+      <span>movies</span>
+    </div>
+    <div class="desktop-icon" ondblclick="openApp('player')">
+      <div class="icon-box" style="background:#ec4899;">🎬</div>
+      <span>Media Player</span>
+    </div>
+    <div class="desktop-icon" ondblclick="openBrowser('chrome')">
+      <div class="icon-box" style="background:#ef4444;">🌐</div>
+      <span>Google Chrome</span>
+    </div>
+    <div class="desktop-icon" ondblclick="openBrowser('edge')">
+      <div class="icon-box" style="background:#0284c7;">🌀</div>
+      <span>Microsoft Edge</span>
+    </div>
+    <div class="desktop-icon" ondblclick="openApp('notepad')">
+      <div class="icon-box" style="background:#38bdf8;">📝</div>
+      <span>Notepad</span>
+    </div>
+    <div class="desktop-icon" ondblclick="openTerminal()">
+      <div class="icon-box" style="background:#1e293b;">⬛</div>
+      <span>Terminal</span>
+    </div>
+    <div class="desktop-icon" ondblclick="openRecycleBin()">
+      <div class="icon-box" style="background:#64748b;">🗑️</div>
+      <span>Recycle Bin</span>
+    </div>
+    <div class="desktop-icon" ondblclick="openApp('settings')">
+      <div class="icon-box" style="background:#475569;">⚙️</div>
+      <span>Settings</span>
+    </div>
+    <div class="desktop-icon" ondblclick="openApp('calc')">
+      <div class="icon-box" style="background:#0ea5e9;">🧮</div>
+      <span>Calculator</span>
+    </div>
+    <div class="desktop-icon" ondblclick="openApp('paint')">
+      <div class="icon-box" style="background:#f97316;">🎨</div>
+      <span>Paint</span>
+    </div>
+    <div class="desktop-icon" ondblclick="openApp('about')">
+      <div class="icon-box" style="background:#6366f1;">💻</div>
+      <span>System Info</span>
+    </div>
+  </div>
+
+  <!-- File Explorer App -->
+  <div class="window" id="win-explorer" style="top: 40px; left: 85px; width: 780px; height: 450px;">
+    <div class="window-header" ondblclick="maximizeApp('explorer')">
+      <span class="window-title">File Explorer</span>
+      <div class="window-controls">
+        <button class="win-btn" onclick="minimizeApp('explorer')" title="Minimize">—</button>
+        <button class="win-btn" onclick="maximizeApp('explorer')" title="Maximize">☐</button>
+        <button class="win-btn close" onclick="closeApp('explorer')" title="Close">✕</button>
+      </div>
+    </div>
+
+    <div class="explorer-actions" id="explorer-actions">
+      <button onclick="createNewItem(true)" title="Create New Folder">📁+ Folder</button>
+      <button onclick="createNewItem(false)" title="Create New File">📄+ File</button>
+      <button onclick="createMovieLink()" title="Add Movie URL Link">🔗+ Link</button>
+      <button onclick="selectAllItems()" title="Select All (Ctrl+A)">☑️ All</button>
+      <span class="toolbar-sep"></span>
+      <button id="btn-cut" onclick="clipboardAction('cut')" title="Cut (Ctrl+X)" disabled>✂️ Cut</button>
+      <button id="btn-copy" onclick="clipboardAction('copy')" title="Copy (Ctrl+C)" disabled>📋 Copy</button>
+      <button id="btn-paste" onclick="pasteClipboard()" title="Paste (Ctrl+V)" disabled>📌 Paste</button>
+      <button id="btn-rename" onclick="renameSelected()" title="Rename (F2)" disabled>✏️ Rename</button>
+      <button id="btn-delete" class="danger-btn" onclick="deleteSelected()" title="Delete" disabled>🗑️ Delete</button>
+      <input type="file" id="import-txt-input" accept=".txt" multiple style="display:none" onchange="importMultipleTxtFiles(event)" />
+      <button onclick="document.getElementById('import-txt-input').click()" style="margin-left:auto;" title="Import .txt Lists">📥 Import .txt</button>
+      <button onclick="exportPermanentDatabase()" title="Export movies folder to movies_db.js">💾 Save DB</button>
+    </div>
+
+    <div class="explorer-bar">
+      <button id="btn-back" onclick="goBack()" title="Back" disabled>← Back</button>
+      <button onclick="refreshExplorer()" title="Refresh">↻</button>
+      <div class="address-bar" id="address-bar"></div>
+      <input type="text" id="explorer-search" class="explorer-search" placeholder="🔍 Search folder..." oninput="filterExplorer(this.value)" />
+    </div>
+
+    <div class="window-content explorer-body" onclick="clearSelection(event)" id="explorer-content"></div>
+  </div>
+
+  <!-- Windows 11 Media Player App -->
+  <div class="window" id="win-player" style="top: 0; left: 0; width: 100vw; height: 100vh; background: #000000;">
+    <div class="window-header dark-header" ondblclick="maximizeApp('player')">
+      <span class="window-title" id="player-title" style="color:#f8fafc;">🎬 Media Player</span>
+      <div class="window-controls">
+        <button class="win-btn dark-btn" onclick="minimizeApp('player')" title="Minimize">—</button>
+        <button class="win-btn dark-btn" onclick="exitCinemaFullscreen()" title="Restore Window">🗗</button>
+        <button class="win-btn close dark-btn" onclick="closeMediaPlayer()" title="Close">✕</button>
+      </div>
+    </div>
+    <div class="player-toolbar">
+      <div class="player-nav-btns">
+        <button id="btn-prev-ep" class="player-nav-btn" onclick="playAdjacentEpisode(-1)" title="Previous Episode" disabled>⏮ Prev</button>
+        <button id="btn-next-ep" class="player-nav-btn" onclick="playAdjacentEpisode(1)" title="Next Episode" disabled>Next ⏭</button>
+      </div>
+      <span id="player-status" class="player-status">Ready to play</span>
+      <button class="player-nav-btn" onclick="togglePlayerFullscreen()" title="Monitor Fullscreen">⛶ Fullscreen</button>
+      <button id="player-fallback-btn" class="player-ext-btn" onclick="openCurrentVideoInTab()">↗ Open Source Page</button>
+    </div>
+    <div class="player-stage" id="player-stage">
+      <video id="video-player" class="video-element" controls autoplay playsinline></video>
+      <iframe id="player-web-frame" class="player-frame" style="display:none;" allowfullscreen="true" webkitallowfullscreen="true" mozallowfullscreen="true" allow="fullscreen *; autoplay *; encrypted-media *"></iframe>
+    </div>
+  </div>
+
+  <!-- Google Chrome App -->
+  <div class="window" id="win-chrome" style="top: 65px; left: 140px; width: 780px; height: 500px;">
+    <div class="window-header chrome-header" ondblclick="maximizeApp('chrome')">
+      <span class="window-title">🌐 Google Chrome</span>
+      <div class="window-controls">
+        <button class="win-btn" onclick="minimizeApp('chrome')" title="Minimize">—</button>
+        <button class="win-btn" onclick="maximizeApp('chrome')" title="Maximize">☐</button>
+        <button class="win-btn close" onclick="closeApp('chrome')" title="Close">✕</button>
+      </div>
+    </div>
+    <div class="browser-bar">
+      <button onclick="browserBack('chrome')" title="Back">←</button>
+      <button onclick="browserForward('chrome')" title="Forward">→</button>
+      <button onclick="reloadBrowser('chrome')" title="Reload">↻</button>
+      <button onclick="navigateBrowser('chrome', 'https://duckduckgo.com')" title="Home">🏠</button>
+      <input type="text" id="url-chrome" class="browser-url" value="https://duckduckgo.com" placeholder="Search or enter web address..." onkeydown="if(event.key==='Enter') navigateBrowser('chrome', this.value)" />
+      <button onclick="navigateBrowser('chrome', document.getElementById('url-chrome').value)">Go</button>
+    </div>
+    <div class="browser-bookmarks">
+      <span onclick="navigateBrowser('chrome', 'https://duckduckgo.com')">🔍 Search</span>
+      <span onclick="navigateBrowser('chrome', 'https://wikipedia.org')">📚 Wikipedia NL</span>
+      <span onclick="navigateBrowser('chrome', 'https://openstreetmap.org')">🗺️ Maps</span>
+      <span onclick="navigateBrowser('chrome', 'https://archive.org')">🎞️ Archive.org</span>
+      <span onclick="openRealBrowserTab('chrome')" style="margin-left:auto; color:#0284c7; font-weight:600;">↗ Open Site in Real Tab</span>
+    </div>
+    <div class="browser-notice">
+      <span>ℹ️ If a site shows a blank or refused screen, click <strong>↗ Open Site in Real Tab</strong>.</span>
+    </div>
+    <iframe id="frame-chrome" class="browser-frame" src="https://duckduckgo.com" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+  </div>
+
+   <!-- Microsoft Edge App -->
+  <div class="window" id="win-edge" style="top: 85px; left: 180px; width: 780px; height: 500px;">
+    <div class="window-header edge-header" ondblclick="maximizeApp('edge')">
+      <span class="window-title">🌀 Microsoft Edge</span>
+      <div class="window-controls">
+        <button class="win-btn" onclick="minimizeApp('edge')" title="Minimize">—</button>
+        <button class="win-btn" onclick="maximizeApp('edge')" title="Maximize">☐</button>
+        <button class="win-btn close" onclick="closeApp('edge')" title="Close">✕</button>
+      </div>
+    </div>
+    <div class="browser-bar">
+      <button onclick="browserBack('edge')" title="Back">←</button>
+      <button onclick="browserForward('edge')" title="Forward">→</button>
+      <button onclick="reloadBrowser('edge')" title="Reload">↻</button>
+      <button onclick="navigateBrowser('edge', 'https://wikipedia.org')" title="Home">🏠</button>
+      <input type="text" id="url-edge" class="browser-url" value="https://wikipedia.org" placeholder="Search or enter web address..." onkeydown="if(event.key==='Enter') navigateBrowser('edge', this.value)" />
+      <button onclick="navigateBrowser('edge', document.getElementById('url-edge').value)">Go</button>
+    </div>
+    <div class="browser-bookmarks">
+      <span onclick="navigateBrowser('edge', 'https://wikipedia.org')">📚 Wikipedia NL</span>
+      <span onclick="navigateBrowser('edge', 'https://duckduckgo.com')">🔍 DuckDuckGo</span>
+      <span onclick="navigateBrowser('edge', 'https://nos.nl')">📰 NOS.nl</span>
+      <span onclick="navigateBrowser('edge', 'https://archive.org')">🎞️ Archive.org</span>
+      <span onclick="openRealBrowserTab('edge')" style="margin-left:auto; color:#0284c7; font-weight:600;">↗ Open Site in Real Tab</span>
+    </div>
+    <div class="browser-notice">
+      <span>ℹ️ If a site shows a blank or refused screen, click <strong>↗ Open Site in Real Tab</strong>.</span>
+    </div>
+    <iframe id="frame-edge" class="browser-frame" src="https://wikipedia.org" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+  </div>
+
+  <!-- Notepad App -->
+  <div class="window" id="win-notepad">
+    <div class="window-header" ondblclick="maximizeApp('notepad')">
+      <span class="window-title" id="notepad-title">note.txt - Notepad</span>
+      <div class="window-controls">
+        <button class="win-btn" onclick="minimizeApp('notepad')" title="Minimize">—</button>
+        <button class="win-btn" onclick="maximizeApp('notepad')" title="Maximize">☐</button>
+        <button class="win-btn close" onclick="closeApp('notepad')" title="Close">✕</button>
+      </div>
+    </div>
+    <div class="notepad-bar">
+      <button onclick="saveNote()">💾 Save</button>
+      <button onclick="loadNote()">📂 Reload</button>
+      <span id="status-msg"></span>
+    </div>
+    <div class="window-content">
+      <textarea id="note-text" class="notepad-area" placeholder="Type text here..."></textarea>
+    </div>
+  </div>
+
+  <!-- Settings App -->
+  <div class="window" id="win-settings" style="top: 85px; left: 190px; width: 520px; height: 380px;">
+    <div class="window-header" ondblclick="maximizeApp('settings')">
+      <span class="window-title">⚙️ Settings — Personalization</span>
+      <div class="window-controls">
+        <button class="win-btn" onclick="minimizeApp('settings')">—</button>
+        <button class="win-btn" onclick="maximizeApp('settings')">☐</button>
+        <button class="win-btn close" onclick="closeApp('settings')">✕</button>
+      </div>
+    </div>
+    <div class="window-content">
+      <h4>Theme Mode</h4>
+      <div style="margin: 10px 0 20px; display:flex; gap:10px;">
+        <button class="win-pill-btn" onclick="setThemeMode('light')">☀️ Light Mode</button>
+        <button class="win-pill-btn" onclick="setThemeMode('dark')">🌙 Dark Mode</button>
+      </div>
+      <h4>Desktop Wallpaper</h4>
+      <div class="wallpaper-grid">
+        <div class="wp-swatch" style="background: radial-gradient(circle at 30% 30%, #3b82f6, #1d4ed8 45%, #0f172a 90%);" onclick="setWallpaper(this.style.background)" title="Bloom Blue"></div>
+        <div class="wp-swatch" style="background: linear-gradient(135deg, #0f172a, #1e1b4b, #312e81);" onclick="setWallpaper(this.style.background)" title="Midnight Indigo"></div>
+        <div class="wp-swatch" style="background: linear-gradient(135deg, #064e3b, #047857, #10b981);" onclick="setWallpaper(this.style.background)" title="Emerald Forest"></div>
+        <div class="wp-swatch" style="background: linear-gradient(135deg, #7c2d12, #c2410c, #fb923c);" onclick="setWallpaper(this.style.background)" title="Sunset Glow"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Calculator App -->
+  <div class="window" id="win-calc" style="top: 100px; left: 260px; width: 300px; height: 420px;">
+    <div class="window-header">
+      <span class="window-title">🧮 Calculator</span>
+      <div class="window-controls">
+        <button class="win-btn" onclick="minimizeApp('calc')">—</button>
+        <button class="win-btn close" onclick="closeApp('calc')">✕</button>
+      </div>
+    </div>
+    <div class="window-content calc-body">
+      <input type="text" id="calc-display" class="calc-display" value="0" readonly />
+      <div class="calc-grid">
+        <button onclick="calcClear()">C</button><button onclick="calcBack()">⌫</button><button onclick="calcInput('/')">÷</button><button onclick="calcInput('*')">×</button>
+        <button onclick="calcInput('7')">7</button><button onclick="calcInput('8')">8</button><button onclick="calcInput('9')">9</button><button onclick="calcInput('-')">−</button>
+        <button onclick="calcInput('4')">4</button><button onclick="calcInput('5')">5</button><button onclick="calcInput('6')">6</button><button onclick="calcInput('+')">+</button>
+        <button onclick="calcInput('1')">1</button><button onclick="calcInput('2')">2</button><button onclick="calcInput('3')">3</button><button class="calc-eq" onclick="calcEqual()">=</button>
+        <button style="grid-column: span 2;" onclick="calcInput('0')">0</button><button onclick="calcInput('.')">.</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Paint App -->
+  <div class="window" id="win-paint" style="top: 75px; left: 170px; width: 640px; height: 440px;">
+    <div class="window-header" ondblclick="maximizeApp('paint')">
+      <span class="window-title">🎨 Paint</span>
+      <div class="window-controls">
+        <button class="win-btn" onclick="minimizeApp('paint')">—</button>
+        <button class="win-btn" onclick="maximizeApp('paint')">☐</button>
+        <button class="win-btn close" onclick="closeApp('paint')">✕</button>
+      </div>
+    </div>
+    <div class="notepad-bar">
+      <input type="color" id="paint-color" value="#1d4ed8" title="Brush Color" />
+      <input type="range" id="paint-size" min="1" max="25" value="4" title="Brush Size" />
+      <button onclick="clearPaint()">🗑️ Clear Canvas</button>
+    </div>
+    <div class="window-content" style="padding:0; background:#fff; overflow:hidden;">
+      <canvas id="paint-canvas" width="900" height="600" style="cursor:crosshair; display:block;"></canvas>
+    </div>
+  </div>
+
+  <!-- Recycle Bin App -->
+  <div class="window" id="win-recycle" style="top: 95px; left: 210px; width: 540px; height: 360px;">
+    <div class="window-header" ondblclick="maximizeApp('recycle')">
+      <span class="window-title">🗑️ Recycle Bin</span>
+      <div class="window-controls">
+        <button class="win-btn" onclick="minimizeApp('recycle')">—</button>
+        <button class="win-btn" onclick="maximizeApp('recycle')">☐</button>
+        <button class="win-btn close" onclick="closeApp('recycle')">✕</button>
+      </div>
+    </div>
+    <div class="notepad-bar">
+      <button onclick="restoreAllRecycle()">♻️ Restore All</button>
+      <button onclick="emptyRecycleBin()" style="color:#dc2626;">🔥 Empty Recycle Bin</button>
+    </div>
+    <div class="window-content" style="padding:0;" id="recycle-content"></div>
+  </div>
+
+  <!-- Windows 11 System Information (msinfo32) -->
+  <div class="window" id="win-about" style="top: 75px; left: 165px; width: 680px; height: 460px;">
+    <div class="window-header" ondblclick="maximizeApp('about')">
+      <span class="window-title">💻 System Information</span>
+      <div class="window-controls">
+        <button class="win-btn" onclick="minimizeApp('about')" title="Minimize">—</button>
+        <button class="win-btn" onclick="maximizeApp('about')" title="Maximize">☐</button>
+        <button class="win-btn close" onclick="closeApp('about')" title="Close">✕</button>
+      </div>
+    </div>
+
+    <div class="msinfo-menubar">
+      <span onclick="exportSysInfoNfo()" title="Save System Report">File (Export .nfo)</span>
+      <span onclick="copySystemSpecs()" title="Copy to Clipboard">Edit (Copy All)</span>
+      <span onclick="updateSystemInfo()" title="Refresh Hardware & Library">View (Refresh)</span>
+    </div>
+
+    <div class="msinfo-main">
+      <div class="msinfo-tree" id="msinfo-tree">
+        <div class="msinfo-node active" onclick="selectSysCategory('summary', this)">🖥️ System Summary</div>
+        <div class="msinfo-subnode" onclick="selectSysCategory('hardware', this)">➕ Hardware Resources</div>
+        <div class="msinfo-subnode" onclick="selectSysCategory('components', this)">➕ Components</div>
+        <div class="msinfo-subnode" onclick="selectSysCategory('storage', this)">💽 Storage &amp; Media</div>
+        <div class="msinfo-subnode" onclick="selectSysCategory('software', this)">➕ Software Environment</div>
+      </div>
+
+      <div class="msinfo-pane" id="msinfo-pane">
+        <table class="msinfo-table">
+          <thead>
+            <tr>
+              <th style="width: 42%;">Item</th>
+              <th>Value</th>
+            </tr>
+          </thead>
+          <tbody id="msinfo-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="msinfo-findbar">
+      <label for="msinfo-search">Find what:</label>
+      <input type="text" id="msinfo-search" placeholder="Search system items..." oninput="filterSysInfoTable(this.value)" />
+      <button onclick="document.getElementById('msinfo-search').value=''; filterSysInfoTable('');">Clear</button>
+    </div>
+  </div>
+
+   <!-- Quick Settings & Calendar Popups -->
+  <div id="quick-settings" class="flyout-panel" style="right: 110px;">
+    <div class="qs-grid">
+      <div class="qs-tile active" onclick="this.classList.toggle('active')">📶 Wi-Fi</div>
+      <div class="qs-tile active" onclick="this.classList.toggle('active')">🟦 Bluetooth</div>
+      <div class="qs-tile" onclick="toggleDarkModeTile(this)">🌙 Dark Mode</div>
+      <div class="qs-tile" onclick="this.classList.toggle('active')">✈️ Airplane</div>
+    </div>
+    <div style="margin-top:12px; font-size:12px;">☀️ Brightness <input type="range" min="40" max="100" value="100" oninput="document.body.style.filter='brightness('+this.value+'%)'" style="width:100%;" /></div>
+  </div>
+
+  <div id="calendar-flyout" class="flyout-panel" style="right: 14px; width: 280px;">
+    <div id="cal-header" style="font-weight:600; font-size:14px; margin-bottom:8px;"></div>
+    <div id="cal-grid" class="cal-grid"></div>
+  </div>
+
+  <!-- Start Menu -->
+  <div id="start-menu">
+    <div>
+      <p class="start-heading">Pinned Apps</p>
+      <div class="pinned-grid">
+        <div class="pinned-item" onclick="openExplorerRoot(); toggleStart()"><span>📁</span><span>Explorer</span></div>
+        <div class="pinned-item" onclick="openApp('player'); toggleStart()"><span>🎬</span><span>Player</span></div>
+        <div class="pinned-item" onclick="openBrowser('chrome'); toggleStart()"><span>🌐</span><span>Chrome</span></div>
+        <div class="pinned-item" onclick="openBrowser('edge'); toggleStart()"><span>🌀</span><span>Edge</span></div>
+        <div class="pinned-item" onclick="openApp('settings'); toggleStart()"><span>⚙️</span><span>Settings</span></div>
+        <div class="pinned-item" onclick="openApp('about'); toggleStart()"><span>💻</span><span>System Info</span></div>
+      </div>
+    </div>
+    <div class="start-footer">
+      <span>👤 Wob Legend</span>
+      <div>
+        <span class="restart-btn" onclick="lockScreen(); toggleStart()" style="margin-right:12px;">🔒 Lock</span>
+        <span class="restart-btn" onclick="location.reload()">⏻ Restart</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Taskbar -->
+  <div id="taskbar">
+    <div class="taskbar-icons">
+      <div class="tb-icon" onclick="toggleStart()" title="Start">
+        <div class="win-logo"><span></span><span></span><span></span><span></span></div>
+      </div>
+      <div class="tb-icon" id="tb-explorer" onclick="toggleExplorer()" title="File Explorer">📁</div>
+      <div class="tb-icon" id="tb-player" onclick="toggleApp('player')" title="Media Player">🎬</div>
+      <div class="tb-icon" id="tb-chrome" onclick="toggleBrowser('chrome')" title="Google Chrome">🌐</div>
+      <div class="tb-icon" id="tb-edge" onclick="toggleBrowser('edge')" title="Microsoft Edge">🌀</div>
+      <div class="tb-icon" id="tb-notepad" onclick="toggleApp('notepad')" title="Notepad">📝</div>
+      <div class="tb-icon" id="tb-terminal" onclick="toggleTerminal()" title="Terminal">⬛</div>
+      <div class="tb-icon" id="tb-settings" onclick="toggleApp('settings')" title="Settings">⚙️</div>
+      <div class="tb-icon" id="tb-calc" onclick="toggleApp('calc')" title="Calculator">🧮</div>
+      <div class="tb-icon" id="tb-paint" onclick="toggleApp('paint')" title="Paint">🎨</div>
+      <div class="tb-icon" id="tb-about" onclick="toggleApp('about')" title="System Info">💻</div>
+    </div>
+    <div class="system-tray">
+      <div class="tray-btn" onclick="toggleFlyout('quick-settings')" title="Quick Settings">📶 🔊 🔋</div>
+      <div class="tray-btn" id="clock" onclick="toggleFlyout('calendar-flyout')" title="Calendar"></div>
+    </div>
+  </div>
+
+  <div id="snap-preview" class="snap-preview"></div>
+  <div id="context-menu" class="context-menu"></div>
+
+  <script src="movies_db.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
