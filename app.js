@@ -1817,3 +1817,68 @@ function updateClock() {
 }
 setInterval(updateClock, 1000);
 updateClock();
+// =========================================================
+// MOBILE & TOUCH SCREEN SUPPORT
+// =========================================================
+const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+
+if (isTouchDevice) {
+  // 1. Allow single-tap to open desktop icons on touch screens
+  document.querySelectorAll('.desktop-icon').forEach(icon => {
+    const dblAction = icon.getAttribute('ondblclick');
+    if (dblAction) {
+      icon.setAttribute('onclick', dblAction);
+    }
+  });
+
+  // 2. Allow single-tap on File Explorer rows (unless tapping the checkbox)
+  const expContainer = document.getElementById('explorer-content');
+  if (expContainer) {
+    expContainer.addEventListener('click', e => {
+      if (e.target.closest('.file-checkbox') || e.target.closest('th')) return;
+      const driveCard = e.target.closest('.drive-card');
+      if (driveCard) {
+        loadFiles('');
+        return;
+      }
+      const row = e.target.closest('tr[data-path]');
+      if (row && !e.ctrlKey && !e.shiftKey) {
+        const targetPath = row.dataset.path;
+        if (row.dataset.isdir === 'true') loadFiles(targetPath);
+        else openFileInNotepad(targetPath);
+      }
+    });
+  }
+
+  // 3. Touch drawing support for Paint canvas
+  const touchCanvas = document.getElementById('paint-canvas');
+  if (touchCanvas) {
+    const tCtx = touchCanvas.getContext('2d');
+    let touchDrawing = false;
+
+    touchCanvas.addEventListener('touchstart', e => {
+      e.preventDefault();
+      const rect = touchCanvas.getBoundingClientRect();
+      const touch = e.touches[0];
+      touchDrawing = true;
+      tCtx.beginPath();
+      tCtx.moveTo(touch.clientX - rect.left, touch.clientY - rect.top);
+    }, { passive: false });
+
+    touchCanvas.addEventListener('touchmove', e => {
+      if (!touchDrawing) return;
+      e.preventDefault();
+      const rect = touchCanvas.getBoundingClientRect();
+      const touch = e.touches[0];
+      tCtx.strokeStyle = document.getElementById('paint-color').value;
+      tCtx.lineWidth = document.getElementById('paint-size').value;
+      tCtx.lineCap = 'round';
+      tCtx.lineTo(touch.clientX - rect.left, touch.clientY - rect.top);
+      tCtx.stroke();
+    }, { passive: false });
+
+    touchCanvas.addEventListener('touchend', () => {
+      touchDrawing = false;
+    });
+  }
+}

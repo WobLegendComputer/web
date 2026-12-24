@@ -903,3 +903,131 @@ body.dark-mode .msinfo-node.active, body.dark-mode .msinfo-subnode.active { back
 body.dark-mode .browser-notice { background: #1e293b; border-color: #334155; color: #fde047; }
 body.dark-mode .file-table tr:hover td { background: #334155; }
 body.dark-mode .file-table tr.selected td { background: #1d4ed8; color: #ffffff; }
+/* =========================================================
+   MOBILE & TABLET RESPONSIVE SUPPORT (Screens <= 768px)
+   ========================================================= */
+@media (max-width: 768px) {
+  #desktop {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    justify-content: flex-start;
+    gap: 10px;
+    padding: 12px;
+    overflow-y: auto;
+  }
+
+  .desktop-icon {
+    width: 74px;
+    padding: 6px 2px;
+    font-size: 11px;
+  }
+
+  /* Auto-fit all windows cleanly to mobile screen */
+  .window {
+    top: 0 !important;
+    left: 0 !important;
+    width: 100vw !important;
+    height: calc(100vh - 52px) !important;
+    border-radius: 0 !important;
+  }
+
+  .window .resizer {
+    display: none !important;
+  }
+
+  .win-btn {
+    width: 44px;
+    font-size: 14px;
+  }
+
+  /* Touch-friendly File Explorer toolbar & rows */
+  .explorer-actions {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    padding: 6px 8px;
+  }
+
+  .explorer-actions button {
+    white-space: nowrap;
+    padding: 6px 10px;
+  }
+
+  .explorer-bar {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .explorer-search {
+    width: 100% !important;
+  }
+
+  .file-table td,
+  .file-table th {
+    padding: 10px 8px;
+    font-size: 13px;
+  }
+
+  .file-checkbox {
+    width: 18px;
+    height: 18px;
+  }
+
+  /* Start Menu & Flyouts fit mobile width */
+  #start-menu {
+    left: 8px;
+    right: 8px;
+    width: auto;
+    bottom: 58px;
+    height: 360px;
+    padding: 16px;
+  }
+
+  .flyout-panel {
+    left: 8px !important;
+    right: 8px !important;
+    width: auto !important;
+    bottom: 58px;
+  }
+
+  /* Scrollable Taskbar on narrow phones */
+  #taskbar {
+    height: 52px;
+    padding-left: 6px;
+  }
+
+  .taskbar-icons {
+    max-width: calc(100vw - 135px);
+    overflow-x: auto;
+    gap: 2px;
+  }
+
+  .tb-icon {
+    min-width: 36px;
+    height: 38px;
+  }
+
+  /* Stack msinfo32 System Info vertically on phone */
+  .msinfo-main {
+    flex-direction: column;
+  }
+
+  .msinfo-tree {
+    width: 100%;
+    max-height: 125px;
+    border-right: none;
+    border-bottom: 1px solid #cbd5e1;
+  }
+
+  /* Media Player toolbar compact on phone */
+  .player-toolbar {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .player-status {
+    order: 3;
+    flex-basis: 100%;
+    margin: 2px 0 0 0;
+  }
+}
